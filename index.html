@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="NorthCity - Your source for local news, events, and community updates">
+    
+    <!-- Fix CSP to allow HTTP API calls -->
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'self'; 
+        script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; 
+        style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com; 
+        font-src 'self' https://cdnjs.cloudflare.com data:; 
+        img-src 'self' https: http: data: blob:; 
+        connect-src 'self' http://10.30.252.49 https://10.30.252.49 http: https:;
+    ">
+    
+    <title>NorthCity - News & Events Platform</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        [x-cloak] { display: none !important; }
+        
+        .notification {
+            opacity: 0;
+            transform: translateX(100%);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hover-scale {
+            transition: transform 0.3s ease;
+        }
+
+        .hover-scale:hover {
+            transform: scale(1.02);
+        }
+
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    
+    <!-- Header -->
+    <header class="bg-white shadow-md sticky top-0 z-40" id="header">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between py-4">
+                <!-- Logo & Mobile Menu -->
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleMobileMenu()" class="md:hidden">
+                        <i class="fas fa-bars text-xl" id="menu-icon"></i>
+                    </button>
+                    <h1 class="text-2xl font-bold text-blue-600 cursor-pointer" onclick="navigateTo('home')">
+                        <i class="fas fa-newspaper"></i> NorthCity
+                    </h1>
+                </div>
+
+                <!-- Desktop Navigation -->
+                <nav class="hidden md:flex items-center gap-6">
+                    <button onclick="navigateTo('home')" class="flex items-center gap-2 hover:text-blue-600 transition">
+                        <i class="fas fa-home"></i> Home
+                    </button>
+                    <button onclick="navigateTo('events')" class="flex items-center gap-2 hover:text-blue-600 transition">
+                        <i class="fas fa-calendar"></i> Events
+                    </button>
+                    <button id="bookmarks-btn" onclick="navigateTo('bookmarks')" class="flex items-center gap-2 hover:text-blue-600 transition" style="display: none;">
+                        <i class="fas fa-bookmark"></i> Bookmarks
+                    </button>
+                </nav>
+
+                <!-- Search & User Actions -->
+                <div class="flex items-center gap-3">
+                    <!-- Search Bar -->
+                    <div class="hidden md:flex items-center bg-gray-100 rounded-lg px-3 py-2">
+                        <i class="fas fa-search text-gray-500"></i>
+                        <input type="text" 
+                               id="search-input"
+                               onkeypress="handleSearchKeypress(event)"
+                               placeholder="Search..." 
+                               class="bg-transparent border-none outline-none ml-2 w-48">
+                    </div>
+                    
+                    <!-- User Menu (when logged in) -->
+                    <div id="user-menu" style="display: none;">
+                        <button onclick="toggleUserDropdown()" class="flex items-center gap-2 hover:text-blue-600 transition">
+                            <div id="user-avatar" class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold">
+                                U
+                            </div>
+                            <span class="hidden md:inline" id="user-name">User</span>
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </button>
+                        
+                        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2">
+                            <button onclick="navigateTo('profile')" class="w-full text-left px-4 py-2 hover:bg-gray-100">
+                                <i class="fas fa-user mr-2"></i> Profile
+                            </button>
+                            <button onclick="navigateTo('bookmarks')" class="w-full text-left px-4 py-2 hover:bg-gray-100">
+                                <i class="fas fa-bookmark mr-2"></i> Bookmarks
+                            </button>
+                            <hr class="my-2">
+                            <button onclick="handleLogout()" class="w-full text-left px-4 py-2 hover:bg-gray-100 text-red-600">
+                                <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Login Button (when not logged in) -->
+                    <button id="login-btn" onclick="openAuthModal('login')" 
+                            class="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="md:hidden border-t hidden">
+            <nav class="container mx-auto px-4 py-4 space-y-3">
+                <button onclick="navigateTo('home')" class="flex items-center gap-2 w-full text-left">
+                    <i class="fas fa-home"></i> Home
+                </button>
+                <button onclick="navigateTo('events')" class="flex items-center gap-2 w-full text-left">
+                    <i class="fas fa-calendar"></i> Events
+                </button>
+                <!-- Mobile Search -->
+                <div class="flex items-center bg-gray-100 rounded-lg px-3 py-2">
+                    <i class="fas fa-search text-gray-500"></i>
+                    <input type="text" 
+                           id="mobile-search-input"
+                           onkeypress="handleSearchKeypress(event)"
+                           placeholder="Search..." 
+                           class="bg-transparent border-none outline-none ml-2 w-full">
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8" id="main-content">
+        <!-- Content will be dynamically loaded here -->
+        <div class="text-center py-12">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            <p class="mt-4 text-gray-600">Loading amazing content...</p>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-4 py-8">
+            <div class="grid md:grid-cols-4 gap-8">
+                <div>
+                    <h4 class="font-bold text-lg mb-3">
+                        <i class="fas fa-newspaper"></i> NorthCity
+                    </h4>
+                    <p class="text-gray-400 text-sm">Your source for local news, events, and community updates</p>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-3">Quick Links</h4>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><a href="#" class="hover:text-white transition">About Us</a></li>
+                        <li><a href="#" class="hover:text-white transition">Contact</a></li>
+                        <li><a href="#" class="hover:text-white transition">Advertise</a></li>
+                        <li><a href="#" class="hover:text-white transition">Privacy Policy</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-3">Categories</h4>
+                    <ul id="footer-categories" class="space-y-2 text-sm text-gray-400">
+                        <li><a href="#" class="hover:text-white transition">Loading...</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-3">Connect With Us</h4>
+                    <div class="flex gap-3">
+                        <a href="#" class="hover:text-blue-400 transition"><i class="fab fa-facebook text-xl"></i></a>
+                        <a href="#" class="hover:text-blue-400 transition"><i class="fab fa-twitter text-xl"></i></a>
+                        <a href="#" class="hover:text-pink-400 transition"><i class="fab fa-instagram text-xl"></i></a>
+                        <a href="#" class="hover:text-red-400 transition"><i class="fab fa-youtube text-xl"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-sm text-gray-400">
+                <p>&copy; 2024 NorthCity. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold" id="auth-modal-title">Login</h2>
+                <button onclick="closeAuthModal()">
+                    <i class="fas fa-times text-xl text-gray-500 hover:text-gray-700"></i>
+                </button>
+            </div>
+            <div class="space-y-4" id="auth-form">
+                <input type="text" 
+                       id="auth-name" 
+                       placeholder="Full Name" 
+                       style="display: none;"
+                       class="w-full px-4 py-2 border rounded outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="email" 
+                       id="auth-email" 
+                       placeholder="Email" 
+                       class="w-full px-4 py-2 border rounded outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="password" 
+                       id="auth-password" 
+                       placeholder="Password" 
+                       class="w-full px-4 py-2 border rounded outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="password" 
+                       id="auth-password-confirm" 
+                       placeholder="Confirm Password" 
+                       style="display: none;"
+                       class="w-full px-4 py-2 border rounded outline-none focus:ring-2 focus:ring-blue-500">
+                <button onclick="handleAuth()" 
+                        id="auth-submit-btn"
+                        class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition">
+                    Login
+                </button>
+            </div>
+            <div class="mt-4 text-center">
+                <button onclick="toggleAuthMode()" id="auth-toggle-btn" class="text-blue-600 hover:underline text-sm">
+                    Don't have an account? Register
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load JavaScript files in correct order -->
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/core/storage.js"></script>
+    <script src="assets/js/core/api.js"></script>
+    <script src="assets/js/core/auth.js"></script>
+    <script src="assets/js/utils/helpers.js"></script>
+    <script src="assets/js/utils/notifications.js"></script>
+    <script src="assets/js/services/newsService.js"></script>
+    <script src="assets/js/services/eventService.js"></script>
+    
+    <!-- Main App Logic -->
+    <script src="assets/js/app.js"></script>
+</body>
+</html>
